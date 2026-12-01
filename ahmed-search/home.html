@@ -91,6 +91,17 @@
     @media(max-width:600px){ .chat-container{ width:95%; height:65%; right:50%; transform:translate(50%,30px); } 
                             .chat-container.show{ transform:translate(50%,0); } }
     /* ****************************** */
+    .logout-btn {
+  width: auto;
+  padding: 8px 15px;
+  font-size: 14px;
+  background-color: #b83232;
+  margin-right: 10px;
+}
+
+.logout-btn:hover {
+  background-color: #922222;
+}
   </style> 
   </head>
   <body>
@@ -101,7 +112,10 @@
         <h2>النيابة العامة</h2>
         <h3>وحدة الفحص المتنوع</h3>
       </div>
-      <div class="left-text">جمهورية مصر العربية</div>
+<div class="left-text">
+  جمهورية مصر العربية
+  <button class="logout-btn" id="logoutBtn">تسجيل الخروج</button>
+</div>
     </header>
     <!-- ✅ المحتوى الرئيسي -->
     <main>
