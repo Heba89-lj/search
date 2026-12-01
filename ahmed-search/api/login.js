@@ -60,6 +60,25 @@ export default async function handler(req, res) {
       });
     }
 
+    const decoded = await admin.auth().verifyIdToken(
+      firebaseData.idToken
+    );
+
+    const role = decoded.role;
+
+    let redirectUrl;
+
+    if (role === "admin") {
+      redirectUrl = "/admin.html";
+    } else if (role === "employee") {
+      redirectUrl = "/home.html";
+    } else {
+      return res.status(403).json({
+        success: false,
+        message: "الحساب ليس لديه صلاحية دخول"
+      });
+    }
+
     const expiresIn = 5 * 24 * 60 * 60 * 1000;
 
     const sessionCookie = await admin.auth().createSessionCookie(
@@ -74,7 +93,8 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      message: "تم تسجيل الدخول بنجاح"
+      message: "تم تسجيل الدخول بنجاح",
+      redirectUrl
     });
 
   } catch (error) {
@@ -86,3 +106,4 @@ export default async function handler(req, res) {
     });
   }
 }
+
