@@ -113,10 +113,13 @@
 
         message.textContent = data.message;
 
-        if (response.ok && data.success) {
-          message.style.color = "green";
-          form.reset();
-        } else {
+       if (response.ok && data.success) {
+  message.style.color = "green";
+  message.textContent = data.message;
+
+  location.href = data.redirectUrl;
+  return;
+} else {
           message.style.color = "red";
         }
 
