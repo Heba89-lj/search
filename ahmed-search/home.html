@@ -228,6 +228,24 @@ chatInput.addEventListener("keydown", e => {
 });
       </script>
       <!-- ********************************************** -->
+      <script>
+  document.getElementById("logoutBtn").addEventListener("click", async () => {
+    try {
+      const response = await fetch("/api/auth?action=logout", {
+        method: "POST",
+        cache: "no-store"
+      });
+
+      if (response.ok) {
+        location.replace("/login.html");
+      } else {
+        alert("حدث خطأ أثناء تسجيل الخروج");
+      }
+    } catch (error) {
+      alert("تعذر الاتصال بالخادم");
+    }
+  });
+</script>
     </body>
 </html>
 
