@@ -232,19 +232,34 @@
           info.appendChild(status);
           item.appendChild(info);
 
-          if (!employee.disabled) {
-            const button = document.createElement("button");
-            button.className = "disable-btn";
-            button.textContent = "تعطيل الحساب";
+         
+const actions = document.createElement("div");
 
-            button.addEventListener("click", () => {
-              disableEmployee(employee.uid, employee.username);
-            });
+const passwordButton = document.createElement("button");
+passwordButton.textContent = "تغيير كلمة المرور";
+passwordButton.style.marginLeft = "8px";
 
-            item.appendChild(button);
-          }
+passwordButton.addEventListener("click", () => {
+  resetEmployeePassword(employee.uid, employee.username);
+});
 
-          employeesList.appendChild(item);
+actions.appendChild(passwordButton);
+
+if (!employee.disabled) {
+  const button = document.createElement("button");
+  button.className = "disable-btn";
+  button.textContent = "تعطيل الحساب";
+
+  button.addEventListener("click", () => {
+    disableEmployee(employee.uid, employee.username);
+  });
+
+  actions.appendChild(button);
+}
+
+item.appendChild(actions);
+employeesList.appendChild(item);
+
         });
 
       } catch (error) {
@@ -330,6 +345,52 @@
         listMessage.style.color = "#b52b2b";
       }
     }
+
+async function resetEmployeePassword(uid, username) {
+  const newPassword = prompt(
+    "أدخلي كلمة المرور الجديدة للموظف: " + username
+  );
+
+  if (newPassword === null) return;
+
+  if (newPassword.length < 12) {
+    alert("كلمة المرور يجب ألا تقل عن 12 حرفًا");
+    return;
+  }
+
+  const confirmed = confirm(
+    "هل تريدين تغيير كلمة المرور لهذا الموظف؟"
+  );
+
+  if (!confirmed) return;
+
+  listMessage.textContent = "جاري تغيير كلمة المرور...";
+
+  try {
+    const response = await fetch("/api/resetEmployeePassword", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        uid,
+        newPassword
+      })
+    });
+
+    const data = await response.json();
+
+    listMessage.textContent = data.message ||
+      "حدث خطأ أثناء تغيير كلمة المرور";
+
+    listMessage.style.color =
+      response.ok && data.success ? "green" : "#b52b2b";
+
+  } catch (error) {
+    listMessage.textContent = "خطأ في الاتصال بالسيرفر";
+    listMessage.style.color = "#b52b2b";
+  }
+}
 
     document.getElementById("refreshBtn")
       .addEventListener("click", loadEmployees);
