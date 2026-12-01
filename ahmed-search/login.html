@@ -1,0 +1,132 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>تسجيل الدخول</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f5f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+    }
+
+    .login-box {
+      background: white;
+      width: 90%;
+      max-width: 360px;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 3px 15px #0002;
+      box-sizing: border-box;
+    }
+
+    h2 {
+      text-align: center;
+      color: #123b59;
+      margin-bottom: 25px;
+    }
+
+    input, button {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 15px;
+      box-sizing: border-box;
+      font-size: 16px;
+      border-radius: 6px;
+    }
+
+    input {
+      border: 1px solid #ccc;
+    }
+
+    button {
+      background: #123b59;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+
+    #message {
+      text-align: center;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-box">
+    <h2>تسجيل الدخول</h2>
+
+    <form id="loginForm">
+      <input
+        type="text"
+        id="username"
+        placeholder="اسم المستخدم"
+        required
+        autocomplete="username"
+      >
+
+      <input
+        type="password"
+        id="password"
+        placeholder="كلمة المرور"
+        required
+        autocomplete="current-password"
+      >
+
+      <button type="submit" id="loginButton">دخول</button>
+    </form>
+
+    <p id="message"></p>
+  </div>
+
+  <script>
+    const form = document.getElementById("loginForm");
+    const message = document.getElementById("message");
+    const button = document.getElementById("loginButton");
+
+    form.addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      button.disabled = true;
+      message.textContent = "جارٍ تسجيل الدخول...";
+
+      try {
+        const response = await fetch("/api/login", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            username: document.getElementById("username").value,
+            password: document.getElementById("password").value
+          })
+        });
+
+        const data = await response.json();
+
+        message.textContent = data.message;
+
+        if (response.ok && data.success) {
+          message.style.color = "green";
+          form.reset();
+        } else {
+          message.style.color = "red";
+        }
+
+      } catch (error) {
+        message.textContent = "خطأ في الاتصال";
+        message.style.color = "red";
+      }
+
+      button.disabled = false;
+    });
+  </script>
+</body>
+</html>
