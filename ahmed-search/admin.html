@@ -100,10 +100,13 @@
 
 <body>
 
-  <header>
+ <header>
     <h2>لوحة تحكم المسؤول</h2>
     <p>إدارة حسابات الموظفين</p>
-  </header>
+    <button id="logoutBtn" style="background:#b52b2b;">
+        تسجيل الخروج
+    </button>
+</header>
 
   <main>
 
@@ -391,6 +394,33 @@ async function resetEmployeePassword(uid, username) {
     listMessage.style.color = "#b52b2b";
   }
 }
+
+document.getElementById("logoutBtn")
+  .addEventListener("click", async function () {
+    this.disabled = true;
+    this.textContent = "جاري تسجيل الخروج...";
+
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      const data = await response.json();
+
+      if (response.ok && data.success) {
+        location.replace("/login.html");
+      } else {
+        alert("تعذر تسجيل الخروج");
+        this.disabled = false;
+        this.textContent = "تسجيل الخروج";
+      }
+
+    } catch (error) {
+      alert("حدث خطأ أثناء الاتصال");
+      this.disabled = false;
+      this.textContent = "تسجيل الخروج";
+    }
+  });
 
     document.getElementById("refreshBtn")
       .addEventListener("click", loadEmployees);
