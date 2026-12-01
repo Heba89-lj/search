@@ -103,6 +103,31 @@
   background-color: #922222;
 }
   </style> 
+    <style>
+  html {
+    visibility: hidden;
+  }
+</style>
+
+<script>
+  (async function () {
+    try {
+      const response = await fetch("/api/auth?action=me", {
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        location.replace("/login.html");
+        return;
+      }
+
+      document.documentElement.style.visibility = "visible";
+
+    } catch (error) {
+      location.replace("/login.html");
+    }
+  })();
+</script>
   </head>
   <body>
     <!-- ✅ الهيدر -->
