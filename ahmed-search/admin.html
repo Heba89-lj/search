@@ -7,6 +7,10 @@
   <title>لوحة تحكم المسؤول</title>
 
   <style>
+    * {
+      box-sizing: border-box;
+    }
+
     body {
       font-family: Arial, sans-serif;
       background: #f2f5f8;
@@ -22,9 +26,9 @@
     }
 
     main {
-      max-width: 800px;
+      max-width: 850px;
       margin: 30px auto;
-      padding: 20px;
+      padding: 15px;
     }
 
     .panel {
@@ -32,24 +36,132 @@
       padding: 25px;
       border-radius: 10px;
       box-shadow: 0 2px 10px #0001;
+      margin-bottom: 20px;
+    }
+
+    input {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0 15px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+
+    button {
+      background: #123b59;
+      color: white;
+      border: none;
+      padding: 11px 20px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 15px;
+    }
+
+    button:disabled {
+      opacity: .6;
+      cursor: not-allowed;
+    }
+
+    .disable-btn {
+      background: #b52b2b;
+      padding: 7px 12px;
+    }
+
+    .message {
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    .employee {
+      border-bottom: 1px solid #ddd;
+      padding: 15px 0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status {
+      font-size: 14px;
+      margin-top: 5px;
+    }
+
+    .active {
+      color: green;
+    }
+
+    .disabled {
+      color: #b52b2b;
     }
   </style>
 </head>
 
 <body>
+
   <header>
     <h2>لوحة تحكم المسؤول</h2>
-    <p>مرحبًا بك في لوحة الإدارة</p>
+    <p>إدارة حسابات الموظفين</p>
   </header>
 
   <main>
-    <div class="panel">
-      <h3>إدارة حسابات الموظفين</h3>
-      <p>سيتم إضافة أدوات إنشاء حسابات الموظفين وتعطيلها هنا.</p>
-    </div>
+
+    <section class="panel">
+      <h3>إنشاء حساب موظف جديد</h3>
+
+      <form id="employeeForm">
+        <label>اسم المستخدم</label>
+        <input
+          type="text"
+          id="username"
+          required
+          minlength="3"
+          maxlength="30"
+          autocomplete="off"
+          placeholder="أدخل اسم المستخدم"
+        >
+
+        <label>كلمة المرور</label>
+        <input
+          type="password"
+          id="password"
+          required
+          minlength="12"
+          autocomplete="new-password"
+          placeholder="12 حرفًا على الأقل"
+        >
+
+        <button type="submit" id="createBtn">
+          إنشاء الحساب
+        </button>
+      </form>
+
+      <div id="createMessage" class="message"></div>
+    </section>
+
+    <section class="panel">
+      <h3>حسابات الموظفين</h3>
+
+      <button type="button" id="refreshBtn">
+        تحديث القائمة
+      </button>
+
+      <div id="employeesList">
+        جاري تحميل الحسابات...
+      </div>
+
+      <div id="listMessage" class="message"></div>
+    </section>
+
   </main>
 
   <script>
+    const employeesList = document.getElementById("employeesList");
+    const createMessage = document.getElementById("createMessage");
+    const listMessage = document.getElementById("listMessage");
+    const createBtn = document.getElementById("createBtn");
+
     async function checkAdmin() {
       try {
         const response = await fetch("/api/me", {
@@ -58,20 +170,176 @@
 
         if (!response.ok) {
           location.replace("/login.html");
-          return;
+          return false;
         }
 
         const data = await response.json();
 
         if (!data.success || data.role !== "admin") {
           location.replace("/home.html");
+          return false;
         }
+
+        return true;
+
       } catch (error) {
         location.replace("/login.html");
+        return false;
       }
     }
 
-    checkAdmin();
+    async function loadEmployees() {
+      employeesList.textContent = "جاري تحميل الحسابات...";
+      listMessage.textContent = "";
+
+      try {
+        const response = await fetch("/api/listEmployees", {
+          cache: "no-store"
+        });
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          employeesList.textContent = "تعذر تحميل الحسابات";
+          return;
+        }
+
+        employeesList.innerHTML = "";
+
+        if (data.employees.length === 0) {
+          employeesList.textContent = "لا توجد حسابات موظفين حتى الآن";
+          return;
+        }
+
+        data.employees.forEach(employee => {
+          const item = document.createElement("div");
+          item.className = "employee";
+
+          const info = document.createElement("div");
+
+          const name = document.createElement("strong");
+          name.textContent = employee.username;
+
+          const status = document.createElement("div");
+          status.className = "status " +
+            (employee.disabled ? "disabled" : "active");
+
+          status.textContent = employee.disabled
+            ? "الحساب معطّل"
+            : "الحساب نشط";
+
+          info.appendChild(name);
+          info.appendChild(status);
+          item.appendChild(info);
+
+          if (!employee.disabled) {
+            const button = document.createElement("button");
+            button.className = "disable-btn";
+            button.textContent = "تعطيل الحساب";
+
+            button.addEventListener("click", () => {
+              disableEmployee(employee.uid, employee.username);
+            });
+
+            item.appendChild(button);
+          }
+
+          employeesList.appendChild(item);
+        });
+
+      } catch (error) {
+        employeesList.textContent = "حدث خطأ أثناء الاتصال";
+      }
+    }
+
+    document.getElementById("employeeForm")
+      .addEventListener("submit", async function(event) {
+        event.preventDefault();
+
+        createMessage.textContent = "";
+        createBtn.disabled = true;
+        createBtn.textContent = "جاري إنشاء الحساب...";
+
+        const username = document.getElementById("username").value.trim();
+        const password = document.getElementById("password").value;
+
+        try {
+          const response = await fetch("/api/createEmployee", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+              username,
+              password
+            })
+          });
+
+          const data = await response.json();
+
+          createMessage.textContent = data.message ||
+            "حدث خطأ أثناء إنشاء الحساب";
+
+          createMessage.style.color =
+            response.ok && data.success ? "green" : "#b52b2b";
+
+          if (response.ok && data.success) {
+            this.reset();
+            await loadEmployees();
+          }
+
+        } catch (error) {
+          createMessage.textContent = "خطأ في الاتصال بالسيرفر";
+          createMessage.style.color = "#b52b2b";
+        }
+
+        createBtn.disabled = false;
+        createBtn.textContent = "إنشاء الحساب";
+      });
+
+    async function disableEmployee(uid, username) {
+      if (!confirm("هل تريدين تعطيل حساب الموظف: " + username + " ؟")) {
+        return;
+      }
+
+      listMessage.textContent = "جاري تعطيل الحساب...";
+
+      try {
+        const response = await fetch("/api/disableEmployee", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ uid })
+        });
+
+        const data = await response.json();
+
+        listMessage.textContent = data.message ||
+          "حدث خطأ أثناء تعطيل الحساب";
+
+        listMessage.style.color =
+          response.ok && data.success ? "green" : "#b52b2b";
+
+        if (response.ok && data.success) {
+          await loadEmployees();
+        }
+
+      } catch (error) {
+        listMessage.textContent = "خطأ في الاتصال بالسيرفر";
+        listMessage.style.color = "#b52b2b";
+      }
+    }
+
+    document.getElementById("refreshBtn")
+      .addEventListener("click", loadEmployees);
+
+    checkAdmin().then(isAdmin => {
+      if (isAdmin) {
+        loadEmployees();
+      }
+    });
   </script>
+
 </body>
 </html>
