@@ -400,8 +400,8 @@ document.getElementById("logoutBtn")
     this.textContent = "جاري تسجيل الخروج...";
 
     try {
-      const response = await fetch("/api/logout", {
-        method: "POST"
+const response = await fetch("/api/auth?action=logout", {      
+  method: "POST"
       });
 
       const data = await response.json();
