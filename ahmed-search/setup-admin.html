@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إنشاء حساب المسؤول</title>
+</head>
+
+<body>
+    <h2>إنشاء حساب المسؤول</h2>
+
+    <form id="setupForm">
+        <label>مفتاح الإعداد:</label>
+        <input type="password" id="secret" required autocomplete="off">
+
+        <br><br>
+
+        <label>كلمة مرور المسؤول:</label>
+        <input type="password" id="password" required minlength="12" autocomplete="new-password">
+
+        <br><br>
+
+        <button type="submit">إنشاء حساب المسؤول</button>
+    </form>
+
+    <p id="result"></p>
+
+    <script>
+        document.getElementById("setupForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const secret = document.getElementById("secret").value;
+            const password = document.getElementById("password").value;
+            const result = document.getElementById("result");
+
+            result.textContent = "جارٍ إنشاء الحساب...";
+
+            try {
+                const response = await fetch("/api/setupAdmin", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "x-admin-setup-secret": secret
+                    },
+                    body: JSON.stringify({ password })
+                });
+
+                const data = await response.json();
+                result.textContent = data.message;
+
+                if (response.ok) {
+                    document.getElementById("setupForm").reset();
+                }
+            } catch (error) {
+                result.textContent = "حدث خطأ في الاتصال.";
+            }
+        });
+    </script>
+</body>
+
+</html>
