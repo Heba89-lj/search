@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>بحث وفلترة الحجوزات - تجربة ببيانات افتراضية</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body {
+      margin: 0;
+      padding: 20px;
+      background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+      min-height: 100vh;
+      color: #333;
+    }
+    .container {
+      max-width: 1150px;
+      margin: auto;
+      background: #fff;
+      padding: 25px;
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+    }
+    h2 {
+      text-align: center;
+      color: #1e3c72;
+      margin-top: 0;
+      margin-bottom: 8px;
+    }
+    .demo-banner {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 13px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .filters-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+    .filter-group label {
+      display: block;
+      font-weight: bold;
+      margin-bottom: 5px;
+      font-size: 14px;
+      color: #444;
+    }
+    .filter-group input, .filter-group select {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    button {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .btn-search { background: #1e3c72; color: #fff; }
+    .btn-search:hover { background: #152b54; }
+    .btn-reset { background: #e0e0e0; color: #333; }
+    .btn-reset:hover { background: #cfcfcf; }
+    .btn-pdf { background: #b91c1c; color: #fff; }
+    .btn-pdf:hover { background: #991b1b; }
+
+    .status-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-weight: bold;
+      color: #1e3c72;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .table-wrapper { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+    }
+    th, td {
+      padding: 11px 9px;
+      border: 1px solid #ddd;
+      text-align: center;
+      font-size: 14px;
+    }
+    th { background: #1e3c72; color: #fff; }
+    tr:nth-child(even) { background: #f9f9f9; }
+    .no-data {
+      text-align: center;
+      padding: 20px;
+      color: #777;
+      font-size: 16px;
+    }
+
+    .print-watermark {
+      display: none;
+    }
+    .print-filter-summary {
+      display: none;
+    }
+
+    @page { size: A4 landscape; margin: 7mm 8mm; }
+    @media print {
+      html, body {
+        width: 100%;
+        height: auto !important;
+        background: #fff;
+        padding: 0;
+        margin: 0;
+        position: relative;
+      }
+      .container {
+        box-shadow: none;
+        max-width: 100%;
+        width: 100%;
+        padding: 0;
+        margin: 0;
+        border-radius: 0;
+        position: relative;
+        z-index: 1;
+        background: transparent;
+      }
+      h2 {
+        font-size: 18px;
+        margin: 0 0 6px 0;
+      }
+      .filters-grid, .actions, .no-print, .demo-banner { display: none !important; }
+      .print-filter-summary {
+        display: block;
+        text-align: center;
+        font-size: 11.5px;
+        color: #1e3c72;
+        margin-bottom: 6px;
+        padding: 5px 10px;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        background: #f8fafc !important;
+        break-after: avoid;
+        page-break-after: avoid;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .status-bar {
+        margin-bottom: 6px;
+        font-size: 12px;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      .table-wrapper {
+        overflow: visible !important;
+      }
+      table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: fixed;
+        border-collapse: collapse;
+      }
+      thead {
+        display: table-header-group;
+      }
+      tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+      th, td {
+        padding: 6px 5px;
+        font-size: 11.5px;
+        line-height: 1.25;
+        word-wrap: break-word;
+      }
+      .print-watermark {
+        display: flex !important;
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) rotate(-28deg);
+        font-size: 36px;
+        font-weight: bold;
+        color: rgba(30, 60, 114, 0.11);
+        text-align: center;
+        white-space: nowrap;
+        pointer-events: none;
+        z-index: 0;
+        line-height: 1.45;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+      }
+      .print-watermark .wm-filter {
+        font-size: 22px;
+        margin-top: 4px;
+      }
+      th {
+        background: #1e3c72 !important;
+        color: #fff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="print-watermark" id="printWatermark">
+  <div>نيابة الشئون الاقتصادية وغسل الأموال بالإسكندرية</div>
+  <div class="wm-filter" id="watermarkFilterText"></div>
+</div>
+
+<div class="container">
+  <h2>نظام البحث والفلترة في الحجوزات</h2>
+  <div class="print-filter-summary" id="printFilterSummary"></div>
+  <div class="demo-banner no-print">
+    وضع التجربة: مربوط حالياً ببيانات افتراضية (12 سجل) داخل الصفحة للتجربة الفورية. للربط بشيت جوجل الفعلي، ضع رابط الـ API في متغير <code>API_URL</code> واجعل <code>USE_MOCK_DATA = false</code>.
+  </div>
+
+  <div class="filters-grid">
+    <div class="filter-group">
+      <label for="dateFromFilter">من تاريخ</label>
+      <input type="date" id="dateFromFilter">
+    </div>
+    <div class="filter-group">
+      <label for="dateToFilter">إلى تاريخ</label>
+      <input type="date" id="dateToFilter">
+    </div>
+    <div class="filter-group">
+      <label for="nationalIdFilter">الرقم القومي / جواز السفر</label>
+      <input
+        type="text"
+        id="nationalIdFilter"
+        maxlength="14"
+        placeholder="رقم قومي أو جواز سفر (مثال: A12345678)"
+        style="text-transform: uppercase;"
+      >
+    </div>
+    <div class="filter-group">
+      <label for="inspNoFilter">رقم الفحص</label>
+      <input type="text" id="inspNoFilter" placeholder="ابحث برقم الفحص...">
+    </div>
+    <div class="filter-group">
+      <label for="reqTypeFilter">نوع الطلب</label>
+      <select id="reqTypeFilter">
+        <option value="">الكل</option>
+        <option value="طلب سابق">طلب سابق</option>
+        <option value="طلب جديد">طلب جديد</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label for="servTypeFilter">نوع الخدمة</label>
+      <select id="servTypeFilter">
+        <option value="">الكل</option>
+        <option value="طلب مميكن">طلب مميكن</option>
+        <option value="إرفاق">إرفاق</option>
+        <option value="استفسار">استفسار</option>
+        <option value="اخرى">اخرى</option>
+        <option value="__EMPTY__">بدون نوع خدمة (فارغ)</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button type="button" class="btn-search" onclick="searchData()">بحث</button>
+    <button type="button" class="btn-reset" onclick="resetFilters()">مسح الفلاتر</button>
+  </div>
+
+  <div class="status-bar">
+    <span id="statusBar"></span>
+    <button type="button" class="btn-pdf no-print" onclick="exportPDF()">تصدير PDF</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table>
+      <thead>
+        <tr>
+          <th>رقم الدور</th>
+          <th>تاريخ الحجز</th>
+          <th>رقم الفحص</th>
+          <th>نوع الطلب</th>
+          <th>نوع الخدمة</th>
+          <th>الرقم القومي</th>
+          <th>رقم الهاتف</th>
+        </tr>
+      </thead>
+      <tbody id="resultsBody">
+        <tr><td colspan="7" class="no-data">اضغط "بحث" لعرض البيانات</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+ const API_URL = '/api/searchReservations';
+const USE_MOCK_DATA = false;
+
+  // بيانات افتراضية تحاكي شيت reservations للتجربة الفورية
+  const MOCK_SHEET_DATA = [
+    { roleNo: '1', date: '2026-12-20', inspNo: '1001', reqType: 'طلب سابق', servType: 'استفسار', nationalId: '28711071234561', phone: '01011223344' },
+    { roleNo: '2', date: '2026-12-21', inspNo: '1002', reqType: 'طلب جديد', servType: '', nationalId: '29504121234562', phone: '01222334455' },
+    { roleNo: '3', date: '2026-12-22', inspNo: '1003', reqType: 'طلب جديد', servType: '', nationalId: '29908151234563', phone: '01133445566' },
+    { roleNo: '4', date: '2026-12-22', inspNo: '1004', reqType: 'طلب سابق', servType: 'طلب مميكن', nationalId: 'A12345678', phone: '01544556677' },
+    { roleNo: '5', date: '2026-12-23', inspNo: '1005', reqType: 'طلب جديد', servType: '', nationalId: '29102031234564', phone: '01055667788' },
+    { roleNo: '6', date: '2026-12-24', inspNo: '1006', reqType: 'طلب سابق', servType: 'إرفاق', nationalId: '28807201234565', phone: '01266778899' },
+    { roleNo: '7', date: '2026-12-25', inspNo: '1007', reqType: 'طلب جديد', servType: '', nationalId: '29309101234566', phone: '01177889900' },
+    { roleNo: '8', date: '2026-12-25', inspNo: '1008', reqType: 'طلب سابق', servType: 'اخرى', nationalId: 'B9876543', phone: '01588990011' },
+    { roleNo: '9', date: '2026-12-26', inspNo: '1009', reqType: 'طلب جديد', servType: '', nationalId: '29611251234567', phone: '01099001122' },
+    { roleNo: '10', date: '2026-12-27', inspNo: '1010', reqType: 'طلب جديد', servType: '', nationalId: '29403181234568', phone: '01212345678' },
+    { roleNo: '11', date: '2026-12-27', inspNo: '1011', reqType: 'طلب جديد', servType: '', nationalId: '29006051234569', phone: '01198765432' },
+    { roleNo: '12', date: '2026-12-27', inspNo: '1012', reqType: 'طلب سابق', servType: 'استفسار', nationalId: '28512121234570', phone: '01024681357' }
+  ];
+
+  // قبول رقم قومي (14 رقم فقط) أو جواز سفر (حرف إنجليزي واحد في البداية + أرقام فقط)
+  document.getElementById('nationalIdFilter').addEventListener('input', function () {
+    let val = this.value.toUpperCase();
+    val = val.replace(/[^A-Z0-9]/g, '');
+
+    if (val.length > 0) {
+      if (/^[A-Z]/.test(val)) {
+        val = val[0] + val.slice(1).replace(/\D/g, '');
+      } else {
+        val = val.replace(/\D/g, '');
+      }
+    }
+
+    this.value = val.slice(0, 14);
+  });
+
+  function parseFlexibleDate(val) {
+    if (!val) return null;
+    const str = String(val).trim();
+
+    let m = str.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/);
+    if (m) {
+      return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+    }
+
+    m = str.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+    if (m) {
+      return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
+    }
+
+    const parsed = Date.parse(str);
+    if (!Number.isNaN(parsed)) {
+      const d = new Date(parsed);
+      return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+    }
+    return null;
+  }
+
+  function populateDateFiltersFromResults(rows) {
+    const fromInput = document.getElementById('dateFromFilter');
+    const toInput = document.getElementById('dateToFilter');
+    const timestamps = rows
+      .map(r => parseFlexibleDate(r.date))
+      .filter(t => t !== null);
+
+    if (!timestamps.length) return;
+
+    const minDate = new Date(Math.min.apply(null, timestamps));
+    const maxDate = new Date(Math.max.apply(null, timestamps));
+    const toISO = d => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    const minISO = toISO(minDate);
+    const maxISO = toISO(maxDate);
+
+    fromInput.min = minISO;
+    fromInput.max = maxISO;
+    toInput.min = minISO;
+    toInput.max = maxISO;
+
+    if (!fromInput.value) fromInput.value = minISO;
+    if (!toInput.value) toInput.value = maxISO;
+  }
+
+  function filterByDateRange(rows, fromVal, toVal) {
+    const fromTs = parseFlexibleDate(fromVal);
+    const toTs = parseFlexibleDate(toVal);
+    if (fromTs === null && toTs === null) return rows;
+
+    return rows.filter(row => {
+      const rowTs = parseFlexibleDate(row.date);
+      if (rowTs === null) return false;
+      if (fromTs !== null && rowTs < fromTs) return false;
+      if (toTs !== null && rowTs > toTs) return false;
+      return true;
+    });
+  }
+
+  function getSortPriority(row) {
+    const reqType = String(row.reqType || '').trim();
+    const servType = String(row.servType || '').trim();
+
+    const reqGroup = reqType === 'طلب جديد' ? 0 : 1;
+
+    let servRank = 99;
+    if (reqGroup === 0) {
+      // طلب جديد: نوع الخدمة دائماً فارغ، والترتيب حسب رقم الدور
+      servRank = 0;
+    } else {
+      // طلب سابق: طلب مميكن -> إرفاق -> استفسار -> اخرى -> فاضي
+      if (servType === 'طلب مميكن') servRank = 0;
+      else if (servType === 'إرفاق') servRank = 1;
+      else if (servType === 'استفسار') servRank = 2;
+      else if (servType === 'اخرى' || servType === 'أخرى') servRank = 3;
+      else servRank = 4;
+    }
+
+    return { reqGroup, servRank };
+  }
+
+  function sortResults(rows) {
+    return rows.slice().sort((a, b) => {
+      const pa = getSortPriority(a);
+      const pb = getSortPriority(b);
+
+      if (pa.reqGroup !== pb.reqGroup) return pa.reqGroup - pb.reqGroup;
+      if (pa.servRank !== pb.servRank) return pa.servRank - pb.servRank;
+
+      const roleA = Number(String(a.roleNo || '').replace(/\D/g, ''));
+      const roleB = Number(String(b.roleNo || '').replace(/\D/g, ''));
+      if (!Number.isNaN(roleA) && !Number.isNaN(roleB) && roleA !== roleB) {
+        return roleA - roleB;
+      }
+      return String(a.roleNo || '').localeCompare(String(b.roleNo || ''), 'ar');
+    });
+  }
+
+  function filterMockData(nationalId, inspNo, reqType, servType) {
+    return MOCK_SHEET_DATA.filter(row => {
+      const matchNat = !nationalId || String(row.nationalId).toUpperCase().indexOf(nationalId.toUpperCase()) !== -1;
+      const matchInsp = !inspNo || String(row.inspNo).indexOf(inspNo) !== -1;
+      const matchReq = !reqType || row.reqType === reqType;
+      const matchServ = !servType || (servType === '__EMPTY__' ? !row.servType : row.servType === servType);
+      return matchNat && matchInsp && matchReq && matchServ;
+    });
+  }
+
+//   async function searchData() {
+//     const dateFrom = document.getElementById('dateFromFilter').value.trim();
+//     const dateTo = document.getElementById('dateToFilter').value.trim();
+//     const nationalId = document.getElementById('nationalIdFilter').value.trim();
+//     const inspNo = document.getElementById('inspNoFilter').value.trim();
+//     const reqType = document.getElementById('reqTypeFilter').value;
+//     const servType = document.getElementById('servTypeFilter').value;
+
+//     const statusBar = document.getElementById('statusBar');
+//     const tbody = document.getElementById('resultsBody');
+
+//     statusBar.innerText = 'جاري جلب البيانات...';
+//     tbody.innerHTML = '<tr><td colspan="7" class="no-data">جاري التحميل...</td></tr>';
+
+//     try {
+//       let rawData = [];
+
+//       if (USE_MOCK_DATA || API_URL === 'YOUR_API_URL_HERE') {
+//         rawData = filterMockData(nationalId, inspNo, reqType, servType);
+//       } else {
+//         const params = new URLSearchParams({
+//           nationalId,
+//           inspNo,
+//           reqType,
+//           servType
+//         });
+//         const response = await fetch(`${API_URL}?${params.toString()}`);
+//         const result = await response.json();
+
+//         if (result.status !== 'success') {
+//           statusBar.innerText = 'خطأ: ' + (result.message || 'فشل جلب البيانات');
+//           tbody.innerHTML = '<tr><td colspan="7" class="no-data">حدث خطأ</td></tr>';
+//           return;
+//         }
+//         rawData = (result.data || []).map(row => ({
+//           ...row,
+//           servType: String(row.reqType || '').trim() === 'طلب جديد' ? '' : (row.servType || '')
+//         }));
+//       }
+
+//       populateDateFiltersFromResults(rawData);
+//       const filteredData = filterByDateRange(rawData, dateFrom, dateTo);
+//       const sortedData = sortResults(filteredData);
+//       renderResults(sortedData);
+//     } catch (err) {
+//       console.error(err);
+//       statusBar.innerText = 'حدث خطأ في الاتصال بالـ API';
+//       tbody.innerHTML = '<tr><td colspan="7" class="no-data">تأكد من رابط الـ API وصلاحيات النشر</td></tr>';
+//     }
+//   }
+
+
+
+
+async function searchData() {
+  const dateFrom = document.getElementById('dateFromFilter').value.trim();
+  const dateTo = document.getElementById('dateToFilter').value.trim();
+  const nationalId = document.getElementById('nationalIdFilter').value.trim();
+  const inspNo = document.getElementById('inspNoFilter').value.trim();
+  const reqType = document.getElementById('reqTypeFilter').value;
+  const servType = document.getElementById('servTypeFilter').value;
+
+  const statusBar = document.getElementById('statusBar');
+  const tbody = document.getElementById('resultsBody');
+
+  statusBar.innerText = 'جاري جلب البيانات...';
+  tbody.innerHTML = '<tr><td colspan="7" class="no-data">جاري التحميل...</td></tr>';
+
+  try {
+    let rawData = [];
+
+    if (USE_MOCK_DATA || API_URL === 'YOUR_API_URL_HERE') {
+      rawData = filterMockData(nationalId, inspNo, reqType, servType);
+    } else {
+      const response = await fetch(API_URL);
+      const result = await response.json();
+
+      if (result.status !== 'success') {
+        statusBar.innerText = 'خطأ: ' + (result.message || 'فشل جلب البيانات');
+        tbody.innerHTML = '<tr><td colspan="7" class="no-data">حدث خطأ</td></tr>';
+        return;
+      }
+
+      rawData = (result.data || []).map(row => ({
+        ...row,
+        servType: String(row.reqType || '').trim() === 'طلب جديد'
+          ? ''
+          : (row.servType || '')
+      }));
+
+      rawData = rawData.filter(row => {
+        const matchNat =
+          !nationalId ||
+          String(row.nationalId).toUpperCase().indexOf(nationalId.toUpperCase()) !== -1;
+
+        const matchInsp =
+          !inspNo ||
+          String(row.inspNo).indexOf(inspNo) !== -1;
+
+        const matchReq =
+          !reqType ||
+          row.reqType === reqType;
+
+        const matchServ =
+          !servType ||
+          (servType === '__EMPTY__'
+            ? !row.servType
+            : row.servType === servType);
+
+        return matchNat && matchInsp && matchReq && matchServ;
+      });
+    }
+
+    populateDateFiltersFromResults(rawData);
+
+    const filteredData = filterByDateRange(rawData, dateFrom, dateTo);
+    const sortedData = sortResults(filteredData);
+
+    renderResults(sortedData);
+
+  } catch (err) {
+    console.error(err);
+    statusBar.innerText = 'حدث خطأ في الاتصال بالـ API';
+    tbody.innerHTML = '<tr><td colspan="7" class="no-data">تأكد من رابط الـ API وصلاحيات النشر</td></tr>';
+  }
+}
+
+
+  function renderResults(data) {
+    const tbody = document.getElementById('resultsBody');
+    const statusBar = document.getElementById('statusBar');
+    tbody.innerHTML = '';
+
+    if (!data || data.length === 0) {
+      statusBar.innerText = 'عدد النتائج: 0';
+      tbody.innerHTML = '<tr><td colspan="7" class="no-data">لا توجد نتائج مطابقة للبحث</td></tr>';
+      return;
+    }
+
+    statusBar.innerText = 'عدد النتائج: ' + data.length;
+
+    data.forEach(row => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${row.roleNo || ''}</td>
+        <td>${row.date || ''}</td>
+        <td>${row.inspNo || ''}</td>
+        <td>${row.reqType || ''}</td>
+        <td>${String(row.reqType || '').trim() === 'طلب جديد' ? '' : (row.servType || '')}</td>
+        <td>${row.nationalId || ''}</td>
+        <td>${row.phone || ''}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function resetFilters() {
+    const fromInput = document.getElementById('dateFromFilter');
+    const toInput = document.getElementById('dateToFilter');
+    fromInput.value = '';
+    toInput.value = '';
+    fromInput.removeAttribute('min');
+    fromInput.removeAttribute('max');
+    toInput.removeAttribute('min');
+    toInput.removeAttribute('max');
+    document.getElementById('nationalIdFilter').value = '';
+    document.getElementById('inspNoFilter').value = '';
+    document.getElementById('reqTypeFilter').value = '';
+    document.getElementById('servTypeFilter').value = '';
+    document.getElementById('statusBar').innerText = '';
+    document.getElementById('resultsBody').innerHTML = '<tr><td colspan="7" class="no-data">اضغط "بحث" لعرض البيانات</td></tr>';
+  }
+
+  function toArabicDigits(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+  }
+
+  function toEnglishDigits(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]);
+  }
+
+  function formatIdForPrint(val) {
+    const raw = String(val || '').trim();
+    if (!raw) return '';
+    const hasLetter = /[A-Za-zء-ي]/.test(raw);
+    return hasLetter ? toEnglishDigits(raw) : toArabicDigits(raw);
+  }
+
+  function getActiveFilterSummary() {
+    const parts = [];
+    const dateFrom = document.getElementById('dateFromFilter').value.trim();
+    const dateTo = document.getElementById('dateToFilter').value.trim();
+    const nationalId = document.getElementById('nationalIdFilter').value.trim();
+    const inspNo = document.getElementById('inspNoFilter').value.trim();
+    const reqType = document.getElementById('reqTypeFilter').value;
+    const servTypeSelect = document.getElementById('servTypeFilter');
+    const servTypeVal = servTypeSelect.value;
+    const servTypeText = servTypeSelect.options[servTypeSelect.selectedIndex].text;
+
+    if (dateFrom && dateTo) parts.push(`التاريخ: من ${dateFrom} إلى ${dateTo}`);
+    else if (dateFrom) parts.push(`من تاريخ: ${dateFrom}`);
+    else if (dateTo) parts.push(`إلى تاريخ: ${dateTo}`);
+
+    if (reqType) parts.push(`نوع الطلب: ${reqType}`);
+    if (servTypeVal) parts.push(`نوع الخدمة: ${servTypeText}`);
+    if (inspNo) parts.push(`رقم الفحص: ${inspNo}`);
+    if (nationalId) parts.push(`الرقم القومي/الجواز: ${formatIdForPrint(nationalId)}`);
+
+    return parts.length ? parts.join(' | ') : 'تصفية: جميع السجلات';
+  }
+
+  function convertVisibleNumbersForPrint(convertToArabic) {
+    const table = document.querySelector('table');
+    const statusBar = document.getElementById('statusBar');
+    const summaryEl = document.getElementById('printFilterSummary');
+    const wmFilterEl = document.getElementById('watermarkFilterText');
+
+    if (convertToArabic) {
+      // Save originals once
+      if (!table.dataset.origHtml) {
+        table.dataset.origHtml = table.innerHTML;
+      }
+      if (!statusBar.dataset.origText) {
+        statusBar.dataset.origText = statusBar.innerText;
+      }
+      // Convert digits in table cells: keep English digits if National ID/Passport has a letter
+      const nationalIdColIndex = 5;
+      table.querySelectorAll('tbody tr').forEach(tr => {
+        const tds = tr.querySelectorAll('td');
+        if (tds.length < 7) return;
+        tds.forEach((td, idx) => {
+          if (idx === nationalIdColIndex) {
+            td.textContent = formatIdForPrint(td.textContent);
+          } else {
+            td.textContent = toArabicDigits(td.textContent);
+          }
+        });
+      });
+      statusBar.innerText = toArabicDigits(statusBar.innerText);
+
+      const filterText = getActiveFilterSummary();
+      summaryEl.innerText = toArabicDigits(filterText);
+      wmFilterEl.innerText = toArabicDigits(filterText);
+    } else {
+      if (table.dataset.origHtml) {
+        table.innerHTML = table.dataset.origHtml;
+        delete table.dataset.origHtml;
+      }
+      if (statusBar.dataset.origText) {
+        statusBar.innerText = statusBar.dataset.origText;
+        delete statusBar.dataset.origText;
+      }
+    }
+  }
+
+  window.addEventListener('beforeprint', () => convertVisibleNumbersForPrint(true));
+  window.addEventListener('afterprint', () => convertVisibleNumbersForPrint(false));
+
+  function exportPDF() {
+    window.print();
+  }
+
+  // عرض البيانات الافتراضية تلقائياً عند فتح الصفحة للتجربة الفورية
+  searchData();
+</script>
+
+</body>
+</html>
